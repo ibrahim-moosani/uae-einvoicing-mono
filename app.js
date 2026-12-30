@@ -34,7 +34,7 @@
     pay: 'bank', payBill: 'bank', runPay: 'bank', paySettle: 'bank', addAcct: 'bank', transfer: 'bank', addTx: 'bank', match: 'bank', categorise: 'bank', credit: 'credit', wa: 'invoices',
     addBill: 'bills', approveBill: 'bills', vatCsv: 'vat', custForm: 'customers', fixTrn: 'customers', prodForm: 'products', delProd: 'products', saveInv: 'invoices', delDraft: 'invoices',
     saveQuote: 'quotes', quoteYes: 'quotes', quoteNo: 'quotes', quoteInv: 'invoices', empForm: 'employees', addLeave: 'employees', leaveOk: 'employees', leaveNo: 'employees', salaryCsv: 'payroll',
-    userForm: 'users', userActive: 'users', saveCo: 'settings', color: 'settings', rmLogo: 'settings', reset: 'settings'
+    userForm: 'users', userActive: 'users', saveCo: 'settings', palette: 'settings', pick: 'settings', rmLogo: 'settings', reset: 'settings'
   };
   const allowed = (act) => !NEED[act] || can(NEED[act]);
 
@@ -199,7 +199,7 @@
 
   /* Phone only: everything that does not fit in the bottom bar */
   screens.more = () => { const td = todos(); return head(t('More'), '') + `<div class="more">${myApps().map(([n, i, m]) => `<section><h2>${icon(i, 18)} ${t(n)}</h2>${m.map(([k, l]) => { const c = countFor([[k]], td); return `<a href="#${k}">${t(l)}${c ? `<span class="cnt">${c}</span>` : ''}</a>`; }).join('')}</section>`).join('')}</div>${prefs()}`; };
-  const prefs = () => `<div class="prefs"><button data-act="lang" lang="${lang === 'ar' ? 'en' : 'ar'}">${lang === 'ar' ? 'English' : 'العربية'}</button><button data-act="theme">${t(theme === 'dark' ? 'Light mode' : 'Dark mode')}</button>${me() ? `<button data-act="signOut">${t('Sign out')}</button>` : ''}</div>`;
+  const prefs = () => `<div class="prefs"><button data-act="lang" lang="${lang === 'ar' ? 'en' : 'ar'}">${lang === 'ar' ? 'English' : 'العربية'}</button><button data-act="theme">${t(theme === 'dark' ? 'Light mode' : 'Dark mode')}</button>${can('settings') ? `<button data-act="palette" class="pal">${t('Theme colour')}</button>` : ''}${me() ? `<button data-act="signOut">${t('Sign out')}</button>` : ''}</div>`;
 
   /* ---------- Lists: search, filters, list or card view ----------
      o: key, title, add (button html), cols, items, filters {name: test}, cells(x), open(x) => attributes that open the record,
@@ -459,13 +459,16 @@
     <div class="small muted">${t('This sign-in shows how roles work. It is not real security, so do not enter private data.')}</div>${prefs()}</div>`;
 
   /* Settings */
-  const COLORS = ['#FFE100', '#FF7A1A', '#FF5C8A', '#2ED573', '#35B6FF', '#5B3DF5'];
+  // [colour, name]
+  const COLORS = [['#FFE100', 'Yellow'], ['#FF7A1A', 'Orange'], ['#D62828', 'Red'], ['#FF5C8A', 'Pink'], ['#2ED573', 'Green'], ['#0A7C6E', 'Teal'], ['#35B6FF', 'Sky blue'], ['#1D4ED8', 'Blue'], ['#5B3DF5', 'Violet'], ['#B08D57', 'Gold']];
+  const swatches = () => { const c = S.company.color.toUpperCase(); return `<div class="swatches">${COLORS.map(([x, n]) => `<button type="button" class="swatch" style="background:${x}" data-act="pick" data-id="${x}" title="${t(n)}" aria-label="${t(n)}" aria-pressed="${x === c}"></button>`).join('')}</div>
+    <label class="own"><input type="color" data-own value="${S.company.color}"><span>${t('Choose any other colour')}</span></label>`; };
   screens.settings = () => {
     const c = S.company, f = (k, l, extra = '') => `<label class="fld">${t(l)}<input data-c="${k}" value="${esc(c[k])}" ${extra}><span class="er" data-er="${k}"></span></label>`;
     return head(t('Settings'), t('Your name, logo and colour appear in the app and on invoices')) +
       `<div class="row"><div class="card pad stack col-2"><h2>${t('Company')}</h2><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${logo(64)}<label class="btn">${t('Upload logo')}<input type="file" id="logoFile" accept="image/*" hidden></label>${c.logo ? btn('Remove logo', 'rmLogo', '', 'danger') : ''}</div>
         <div class="grid g3">${f('name', 'Company name')}${f('nameAr', 'Name in Arabic', 'dir="rtl" lang="ar"')}${f('trn', 'TRN (15 digits)', 'inputmode="numeric"')}${f('address', 'Address')}</div>
-        <div class="fld">${t('Colour')}<div class="swatches">${COLORS.map((x) => `<button class="swatch ${x === c.color ? 'on' : ''}" style="background:${x}" data-act="color" data-id="${x}" aria-label="${x}" aria-pressed="${x === c.color}"></button>`).join('')}</div></div>
+        <div class="fld">${t('Colour')}${swatches()}</div>
         ${btn('Save', 'saveCo', '', 'primary').replace('<button', '<button style="align-self:flex-start"')}</div>
       <div class="col-1 stack"><div class="card pad stack"><h2>${t('E-invoicing provider')}</h2><div><span class="chip ok">${t('Connected (demo)')}</span></div><div class="small muted">${t('In the real product an accredited service provider sends your invoices. This demo does not send anything.')}</div></div>
         <div class="card pad stack"><h2>${t('Demo data')}</h2><div class="small muted">${t('Everything you type is saved only in this browser.')}</div>${btn('Start again with sample data', 'reset', '', 'danger')}</div></div></div>`;
@@ -482,7 +485,10 @@
   function shell(k) {
     const root = document.documentElement, rgb = [1, 3, 5].map((i) => parseInt(S.company.color.slice(i, i + 2), 16)); root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; root.dataset.theme = theme;
     root.style.setProperty('--brand', S.company.color);
-    root.style.setProperty('--on', (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 140 ? '#0A0A0A' : '#fff'); // readable text on the chosen colour
+    const lum = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000, light = lum > 140;
+    root.style.setProperty('--on', light ? '#0A0A0A' : '#fff'); // readable text on the chosen colour
+    root.style.setProperty('--pop', light ? S.company.color : `color-mix(in srgb, ${S.company.color} 40%, #fff)`); // the colour as text on black
+    root.style.setProperty('--edge', (theme === 'dark' ? lum < 45 : lum > 225) ? 'var(--ink)' : S.company.color); // outline when the colour matches the page
     const u = me(); if (!u) { $('nav').innerHTML = $('tabs').innerHTML = ''; return; }
     const cur = PARENT[k] || k, app = appOf(k), td = todos(), cnt = (c) => (c ? `<span class="cnt">${c}</span>` : ''), here = (x) => (x ? 'aria-current="page"' : '');
     $('nav').innerHTML = `<a class="co" href="#home">${logo(36)}<b>${esc(S.company.name)}</b></a>
@@ -517,7 +523,7 @@
     el.innerHTML = `<form novalidate id="dform" style="display:contents"><div class="dh"><h2 id="dt" style="margin:0;font-size:17px">${t(o.title)}</h2><button type="button" class="icon-btn" data-act="close" aria-label="${t('Close')}">${icon('x')}</button></div>
       <div class="db">${o.note ? `<div class="muted">${o.note}</div>` : ''}${o.fields.map((f) => `<label class="fld">${t(f.label)}${f.options ? `<select name="${f.k}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${v === f.val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`
         : `<input name="${f.k}" type="${f.type || 'text'}" ${f.type === 'number' ? 'min="0" step="0.01"' : ''} value="${esc(f.val)}">`}${f.hint ? `<span class="hint">${t(f.hint)}</span>` : ''}<span class="er" data-e="${f.k}" role="alert"></span></label>`).join('')}</div>
-      <div class="df"><button type="button" class="btn" data-act="close">${t('Cancel')}</button><button class="btn ${o.danger ? 'danger' : 'primary'}">${t(o.cta)}</button></div></form>`;
+      <div class="df">${o.single ? '' : `<button type="button" class="btn" data-act="close">${t('Cancel')}</button>`}<button class="btn ${o.danger ? 'danger' : 'primary'}">${t(o.cta)}</button></div></form>`;
     el.setAttribute('aria-labelledby', 'dt'); el.inert = false; el.setAttribute('aria-hidden', 'false'); el.classList.add('open'); $('overlay').classList.add('open');
     (el.querySelector('.db input,.db select') || el.querySelector('.df .btn')).focus();
   }
@@ -639,7 +645,10 @@
         save: (v) => { S.runs.push({ month: m, date: TODAY, lines: L }); S.adj = {}; addTx(v.acct, -tot, 'Salaries', 'Payroll ' + m); done(t('Salaries paid. Payslips are ready.')); } });
     },
     vatCsv: () => { const v = vat(ui.period); csv(`vat-${ui.period}.csv`, [['Line', 'AED'], ['Sales at 5%', v.std], ['Zero-rated sales', v.zero], ['Exempt sales', v.ex], ['VAT on sales', v.output], ['Purchases', v.buy], ['VAT on purchases', v.input], ['VAT to pay', v.net]]); },
-    color: (c) => { keepCo(); S.company.color = c; done(); }, rmLogo: () => { keepCo(); S.company.logo = ''; done(); },
+    // Only the menu is redrawn, so an unsaved invoice or form is not lost.
+    pick: (c) => { S.company.color = c.toUpperCase(); save(); shell(route()[0]); document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === S.company.color)); document.querySelectorAll('[data-own]').forEach((x) => { x.value = S.company.color; }); },
+    palette: () => form({ title: 'Theme colour', cta: 'Done', single: 1, fields: [], note: `<p style="margin-bottom:16px">${t('The colour changes straight away, in the app and on your invoices.')}</p>${swatches()}`, save: () => {} }),
+    rmLogo: () => { keepCo(); S.company.logo = ''; done(); },
     saveCo: () => {
       const v = coVals(), er = { name: v.name ? '' : 'Please fill this in.', trn: trnOk(v.trn) ? '' : 'A TRN has exactly 15 digits.' };
       Object.keys(er).forEach((k) => { document.querySelector(`[data-er="${k}"]`).textContent = er[k] ? t(er[k]) : ''; });
@@ -675,6 +684,7 @@
       const L = runLines(); document.querySelector(`[data-net="${id}"]`).textContent = fmt(netPay(L.find((l) => l.emp === id))); $('payTot').innerHTML = aed(sum(L, netPay));
     }
   });
+  document.addEventListener('input', (e) => { if (e.target.dataset.own !== undefined && allowed('pick')) A.pick(e.target.value); });
   $('view').addEventListener('submit', (e) => {
     if (e.target.id !== 'loginForm') return; e.preventDefault(); const f = e.target.elements;
     const u = S.users.find((x) => x.active && x.email.toLowerCase() === f.email.value.trim().toLowerCase());
