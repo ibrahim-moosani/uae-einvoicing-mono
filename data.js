@@ -1,6 +1,6 @@
 /* Sample data for the demo. Everything here is made up. */
 window.SEED = {
-  company: { name: 'Al Noor Trading LLC', nameAr: 'النور للتجارة ذ.م.م', trn: '100234567890003', address: 'Office 1204, Al Qusais, Dubai', color: '#FFE100', logo: '' },
+  company: { name: 'Al Noor Trading LLC', nameAr: 'النور للتجارة ذ.م.م', trn: '100234567890003', address: 'Office 1204, Al Qusais, Dubai', color: '#0F5C4A', look: 'green', logo: '' },
   customers: [
     { id: 'c1', name: 'Emirates Office Supplies', trn: '100381244700003', email: 'accounts@eos.example' },
     { id: 'c2', name: 'Blue Lagoon Hotels', trn: '100441877520003', email: 'ap@bluelagoon.example' },

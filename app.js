@@ -13,6 +13,7 @@
   };
   // Merging over fresh() gives older saved demos the newer lists (products, quotes, users...).
   let S; try { S = { ...fresh(), ...JSON.parse(store.get(KEY)) }; } catch (e) { S = fresh(); }
+  if (!S.company.look) S.company.look = S.company.color.toUpperCase() === '#FFE100' ? 'green' : 'own'; // demos saved before the themes existed
   const save = () => store.set(KEY, JSON.stringify(S));
   let lang = store.get('einv-mono.lang') || 'en';
   let theme = store.get('einv-mono.theme') || 'light';
@@ -34,7 +35,7 @@
     pay: 'bank', payBill: 'bank', runPay: 'bank', paySettle: 'bank', addAcct: 'bank', transfer: 'bank', addTx: 'bank', match: 'bank', categorise: 'bank', credit: 'credit', wa: 'invoices',
     addBill: 'bills', approveBill: 'bills', vatCsv: 'vat', custForm: 'customers', fixTrn: 'customers', prodForm: 'products', delProd: 'products', saveInv: 'invoices', delDraft: 'invoices',
     saveQuote: 'quotes', quoteYes: 'quotes', quoteNo: 'quotes', quoteInv: 'invoices', empForm: 'employees', addLeave: 'employees', leaveOk: 'employees', leaveNo: 'employees', salaryCsv: 'payroll',
-    userForm: 'users', userActive: 'users', saveCo: 'settings', palette: 'settings', pick: 'settings', rmLogo: 'settings', reset: 'settings'
+    userForm: 'users', userActive: 'users', saveCo: 'settings', palette: 'settings', pick: 'settings', look: 'settings', rmLogo: 'settings', reset: 'settings'
   };
   const allowed = (act) => !NEED[act] || can(NEED[act]);
 
@@ -199,7 +200,10 @@
 
   /* Phone only: everything that does not fit in the bottom bar */
   screens.more = () => { const td = todos(); return head(t('More'), '') + `<div class="more">${myApps().map(([n, i, m]) => `<section><h2>${icon(i, 18)} ${t(n)}</h2>${m.map(([k, l]) => { const c = countFor([[k]], td); return `<a href="#${k}">${t(l)}${c ? `<span class="cnt">${c}</span>` : ''}</a>`; }).join('')}</section>`).join('')}</div>${prefs()}`; };
-  const prefs = () => `<div class="prefs"><button data-act="lang" lang="${lang === 'ar' ? 'en' : 'ar'}">${lang === 'ar' ? 'English' : 'العربية'}</button><button data-act="theme">${t(theme === 'dark' ? 'Light mode' : 'Dark mode')}</button>${can('settings') ? `<button data-act="palette" class="pal">${t('Theme colour')}</button>` : ''}${me() ? `<button data-act="signOut">${t('Sign out')}</button>` : ''}</div>`;
+  const prefs = () => `<div class="prefs"><button data-act="lang" lang="${lang === 'ar' ? 'en' : 'ar'}">${lang === 'ar' ? 'English' : 'العربية'}</button><button data-act="theme">${t(theme === 'dark' ? 'Light mode' : 'Dark mode')}</button>${me() ? `<button data-act="signOut">${t('Sign out')}</button>` : ''}</div>${can('settings') ? lookPicker() : ''}`;
+  // The colours of each theme are in styles.css under [data-look].
+  const LOOKS = [['green', 'Green and sand'], ['navy', 'Navy and copper'], ['blue', 'Blue and grey'], ['burgundy', 'Burgundy'], ['yellow', 'Black and yellow'], ['own', 'My own colour']];
+  const lookPicker = () => `<label class="look"><span class="small">${t('Theme')}</span><span class="look-box"><i></i><select data-look-pick>${LOOKS.map(([v, n]) => `<option value="${v}" ${S.company.look === v ? 'selected' : ''}>${t(n)}</option>`).join('')}</select></span></label>`;
 
   /* ---------- Lists: search, filters, list or card view ----------
      o: key, title, add (button html), cols, items, filters {name: test}, cells(x), open(x) => attributes that open the record,
@@ -461,14 +465,14 @@
   /* Settings */
   // [colour, name]
   const COLORS = [['#FFE100', 'Yellow'], ['#FF7A1A', 'Orange'], ['#D62828', 'Red'], ['#FF5C8A', 'Pink'], ['#2ED573', 'Green'], ['#0A7C6E', 'Teal'], ['#35B6FF', 'Sky blue'], ['#1D4ED8', 'Blue'], ['#5B3DF5', 'Violet'], ['#B08D57', 'Gold']];
-  const swatches = () => { const c = S.company.color.toUpperCase(); return `<div class="swatches">${COLORS.map(([x, n]) => `<button type="button" class="swatch" style="background:${x}" data-act="pick" data-id="${x}" title="${t(n)}" aria-label="${t(n)}" aria-pressed="${x === c}"></button>`).join('')}</div>
+  const swatches = () => { const c = S.company.color.toUpperCase(); return `<div class="swatches">${COLORS.map(([x, n]) => `<button type="button" class="swatch" style="background:${x}" data-act="pick" data-id="${x}" title="${t(n)}" aria-label="${t(n)}" aria-pressed="${S.company.look === 'own' && x === c}"></button>`).join('')}</div>
     <label class="own"><input type="color" data-own value="${S.company.color}"><span>${t('Choose any other colour')}</span></label>`; };
   screens.settings = () => {
     const c = S.company, f = (k, l, extra = '') => `<label class="fld">${t(l)}<input data-c="${k}" value="${esc(c[k])}" ${extra}><span class="er" data-er="${k}"></span></label>`;
     return head(t('Settings'), t('Your name, logo and colour appear in the app and on invoices')) +
       `<div class="row"><div class="card pad stack col-2"><h2>${t('Company')}</h2><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${logo(64)}<label class="btn">${t('Upload logo')}<input type="file" id="logoFile" accept="image/*" hidden></label>${c.logo ? btn('Remove logo', 'rmLogo', '', 'danger') : ''}</div>
         <div class="grid g3">${f('name', 'Company name')}${f('nameAr', 'Name in Arabic', 'dir="rtl" lang="ar"')}${f('trn', 'TRN (15 digits)', 'inputmode="numeric"')}${f('address', 'Address')}</div>
-        <div class="fld">${t('Colour')}${swatches()}</div>
+        ${lookPicker()}<div>${btn('Choose my own colour', 'palette')}</div>
         ${btn('Save', 'saveCo', '', 'primary').replace('<button', '<button style="align-self:flex-start"')}</div>
       <div class="col-1 stack"><div class="card pad stack"><h2>${t('E-invoicing provider')}</h2><div><span class="chip ok">${t('Connected (demo)')}</span></div><div class="small muted">${t('In the real product an accredited service provider sends your invoices. This demo does not send anything.')}</div></div>
         <div class="card pad stack"><h2>${t('Demo data')}</h2><div class="small muted">${t('Everything you type is saved only in this browser.')}</div>${btn('Start again with sample data', 'reset', '', 'danger')}</div></div></div>`;
@@ -483,12 +487,16 @@
     const [k, ...p] = h.split('/'); return Object.prototype.hasOwnProperty.call(screens, k) && can(PARENT[k] || k) ? [k, p] : ['home', []]; };
   const $ = (id) => document.getElementById(id);
   function shell(k) {
-    const root = document.documentElement, rgb = [1, 3, 5].map((i) => parseInt(S.company.color.slice(i, i + 2), 16)); root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; root.dataset.theme = theme;
-    root.style.setProperty('--brand', S.company.color);
-    const lum = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000, light = lum > 140;
-    root.style.setProperty('--on', light ? '#0A0A0A' : '#fff'); // readable text on the chosen colour
-    root.style.setProperty('--pop', light ? S.company.color : `color-mix(in srgb, ${S.company.color} 40%, #fff)`); // the colour as text on black
-    root.style.setProperty('--edge', (theme === 'dark' ? lum < 45 : lum > 225) ? 'var(--ink)' : S.company.color); // outline when the colour matches the page
+    const root = document.documentElement, look = S.company.look, own = look === 'own' ? S.company.color : '';
+    root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr'; root.dataset.theme = theme; root.dataset.look = look;
+    ['--brand', '--on', '--pop', '--edge'].forEach((v) => root.style.removeProperty(v));
+    if (own) {
+      const [x, y, z] = [1, 3, 5].map((n) => parseInt(own.slice(n, n + 2), 16)), lum = (x * 299 + y * 587 + z * 114) / 1000, light = lum > 140;
+      root.style.setProperty('--brand', own);
+      root.style.setProperty('--on', light ? '#0A0A0A' : '#fff'); // readable text on the chosen colour
+      root.style.setProperty('--edge', (theme === 'dark' ? lum < 45 : lum > 225) ? 'var(--ink)' : own); // outline when the colour matches the page
+      if (theme === 'dark') root.style.setProperty('--pop', light ? own : `color-mix(in srgb, ${own} 40%, #fff)`);
+    }
     const u = me(); if (!u) { $('nav').innerHTML = $('tabs').innerHTML = ''; return; }
     const cur = PARENT[k] || k, app = appOf(k), td = todos(), cnt = (c) => (c ? `<span class="cnt">${c}</span>` : ''), here = (x) => (x ? 'aria-current="page"' : '');
     $('nav').innerHTML = `<a class="co" href="#home">${logo(36)}<b>${esc(S.company.name)}</b></a>
@@ -562,7 +570,7 @@
   const A = {
     close: closeForm, print: () => window.print(),
     lang: () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('einv-mono.lang', lang); go(); },
-    theme: () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('einv-mono.theme', theme); shell(route()[0]); },
+    theme: () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('einv-mono.theme', theme); if (route()[0] === 'more') go(); else shell(route()[0]); },
     enter: (id) => { store.set('einv-mono.user', id); window.scrollTo(0, 0); go(); },
     signOut: () => { store.set('einv-mono.user', ''); if (location.hash && location.hash !== '#home') location.hash = '#home'; else go(); },
     open: (h) => { location.hash = h; }, filter: (v) => { const [k, f] = v.split('|'); ui.f[k] = f; go(); }, view: (v) => { const [k, m] = v.split('|'); ui.view[k] = m; go(); },
@@ -646,8 +654,10 @@
     },
     vatCsv: () => { const v = vat(ui.period); csv(`vat-${ui.period}.csv`, [['Line', 'AED'], ['Sales at 5%', v.std], ['Zero-rated sales', v.zero], ['Exempt sales', v.ex], ['VAT on sales', v.output], ['Purchases', v.buy], ['VAT on purchases', v.input], ['VAT to pay', v.net]]); },
     // Only the menu is redrawn, so an unsaved invoice or form is not lost.
-    pick: (c) => { S.company.color = c.toUpperCase(); save(); shell(route()[0]); document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === S.company.color)); document.querySelectorAll('[data-own]').forEach((x) => { x.value = S.company.color; }); },
-    palette: () => form({ title: 'Theme colour', cta: 'Done', single: 1, fields: [], note: `<p style="margin-bottom:16px">${t('The colour changes straight away, in the app and on your invoices.')}</p>${swatches()}`, save: () => {} }),
+    look: (v) => { if (!LOOKS.some(([x]) => x === v)) return; const nav = !!document.activeElement.closest('#nav'); S.company.look = v; save(); shell(route()[0]);
+      document.querySelectorAll('[data-look-pick]').forEach((x) => { x.value = v; }); if (nav) document.querySelector('#nav [data-look-pick]').focus(); if (v === 'own') A.palette(); },
+    pick: (c) => { S.company.color = c.toUpperCase(); S.company.look = 'own'; save(); document.querySelectorAll('#view [data-look-pick]').forEach((x) => { x.value = 'own'; }); shell(route()[0]); document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === S.company.color)); document.querySelectorAll('[data-own]').forEach((x) => { x.value = S.company.color; }); },
+    palette: () => form({ title: 'My own colour', cta: 'Done', single: 1, fields: [], note: `<p style="margin-bottom:16px">${t('The colour changes straight away, in the app and on your invoices.')}</p>${swatches()}`, save: () => {} }),
     rmLogo: () => { keepCo(); S.company.logo = ''; done(); },
     saveCo: () => {
       const v = coVals(), er = { name: v.name ? '' : 'Please fill this in.', trn: trnOk(v.trn) ? '' : 'A TRN has exactly 15 digits.' };
@@ -691,6 +701,7 @@
     if (!u || f.pw.value !== DEMO_PW) { $('loginErr').textContent = t('Email or password is not correct.'); return; }
     A.enter(u.id);
   });
+  document.addEventListener('change', (e) => { if (e.target.dataset.lookPick !== undefined && allowed('look')) A.look(e.target.value); });
   $('view').addEventListener('change', (e) => {
     if (e.target.id === 'period') { ui.period = e.target.value; go(); }
     if (e.target.id === 'logoFile' && e.target.files[0]) {
